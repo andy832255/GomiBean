@@ -369,6 +369,41 @@ namespace BeanfunLogin
             this.errmsg = message;
         }
 
+        public bool BeginQrCodeLogin()
+        {
+            this.webtoken = null;
+            this.InteractiveLoginRequired = false;
+            this.InteractiveLoginFinalizationRequired = false;
+            this.InteractiveLoginUrl = null;
+            this.interactiveLoginStage = TaiwanInteractiveLoginStage.None;
+            this.interactiveRequestVerificationToken = null;
+            this.errmsg = null;
+
+            if (radval != "TW")
+            {
+                this.errmsg = "QR code login is currently available for Taiwan accounts only.";
+                return false;
+            }
+
+            try
+            {
+                string skey = GetSessionkey();
+                if (String.IsNullOrEmpty(skey))
+                    return false;
+
+                this.InteractiveLoginUrl =
+                    "https://tw.newlogin.beanfun.com/login/qr_form.aspx?skey=" +
+                    Uri.EscapeDataString(skey);
+                this.InteractiveLoginFinalizationRequired = true;
+                return true;
+            }
+            catch (Exception e)
+            {
+                this.errmsg = "QRCodeLoginUnknown\n\n" + e.Message + "\n" + e.StackTrace;
+                return false;
+            }
+        }
+
         public class QRCodeClass
         {
             public string skey;

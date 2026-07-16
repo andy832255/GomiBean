@@ -38,6 +38,7 @@ namespace GomiBean
             this.accountLabel = new System.Windows.Forms.Label();
             this.accountInput = new System.Windows.Forms.TextBox();
             this.loginButton = new System.Windows.Forms.Button();
+            this.btnQrLogin = new System.Windows.Forms.Button();
             this.button2 = new System.Windows.Forms.Button();
             this.btnGamestart = new System.Windows.Forms.Button();
             this.lblMessage = new System.Windows.Forms.Label();
@@ -143,6 +144,18 @@ namespace GomiBean
             this.loginButton.Text = "登入";
             this.loginButton.UseVisualStyleBackColor = true;
             this.loginButton.Click += new System.EventHandler(this.loginButton_Click);
+            //
+            // btnQrLogin
+            //
+            this.btnQrLogin.Font = new System.Drawing.Font("微軟正黑體", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
+            this.btnQrLogin.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(79)))), ((int)(((byte)(120)))), ((int)(((byte)(159)))));
+            this.btnQrLogin.Location = new System.Drawing.Point(35, 244);
+            this.btnQrLogin.Name = "btnQrLogin";
+            this.btnQrLogin.Size = new System.Drawing.Size(66, 30);
+            this.btnQrLogin.TabIndex = 71;
+            this.btnQrLogin.Text = "QR 登入";
+            this.btnQrLogin.UseVisualStyleBackColor = true;
+            this.btnQrLogin.Click += new System.EventHandler(this.qrLoginButton_Click);
             // 
             // button2
             // 
@@ -280,6 +293,7 @@ namespace GomiBean
             this.Controls.Add(this.passLabel);
             this.Controls.Add(this.accountLabel);
             this.Controls.Add(this.accountInput);
+            this.Controls.Add(this.btnQrLogin);
             this.Controls.Add(this.loginButton);
             this.Name = "Form1";
             this.Text = "GomiBean";
@@ -300,6 +314,7 @@ namespace GomiBean
         private System.Windows.Forms.Label accountLabel;
         private System.Windows.Forms.TextBox accountInput;
         private System.Windows.Forms.Button loginButton;
+        private System.Windows.Forms.Button btnQrLogin;
         private System.Windows.Forms.Button button2;
         private System.Windows.Forms.Button btnGamestart;
         private System.Windows.Forms.Label lblMessage;
@@ -312,4 +327,3 @@ namespace GomiBean
         private System.Windows.Forms.RadioButton radTW;
     }
 }
-
