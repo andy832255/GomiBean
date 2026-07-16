@@ -392,7 +392,7 @@ namespace BeanfunLogin
                     return false;
 
                 this.InteractiveLoginUrl =
-                    "https://tw.newlogin.beanfun.com/login/qr_form.aspx?skey=" +
+                    "https://login.beanfun.com/Login/Index?pSKey=" +
                     Uri.EscapeDataString(skey);
                 this.InteractiveLoginFinalizationRequired = true;
                 return true;
