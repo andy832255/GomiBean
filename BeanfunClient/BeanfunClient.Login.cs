@@ -10,7 +10,6 @@ using System.Drawing;
 using System.IO;
 using Newtonsoft.Json.Linq;
 using System.Threading;
-using System.Web;
 using Newtonsoft.Json;
 
 namespace BeanfunLogin
@@ -18,14 +17,26 @@ namespace BeanfunLogin
     public partial class BeanfunClient : WebClient
     {
         public static string radval = "TW";
+        public bool InteractiveLoginRequired { get; private set; }
+        public bool InteractiveLoginFinalizationRequired { get; private set; }
+        public string InteractiveLoginUrl { get; private set; }
+
+        private enum TaiwanInteractiveLoginStage
+        {
+            None,
+            CheckAccount,
+            SubmitPassword
+        }
+
+        private TaiwanInteractiveLoginStage interactiveLoginStage;
+        private string interactiveRequestVerificationToken;
 
         private string RegularLogin(string id, string pass, string skey)
         {
-            string loginHost;
             if (radval == "TW")
-                loginHost = "tw.newlogin.beanfun.com";
-            else
-                loginHost = "login.hk.beanfun.com";
+                return TaiwanRegularLogin(id, pass, skey);
+
+            const string loginHost = "login.hk.beanfun.com";
             try
             {
                 //string response = this.DownloadString($"https://{loginHost}/login/id-pass_form{(radval == "HK" ? "_newBF.aspx?otp1" : ".aspx?skey")}={skey}");
@@ -114,6 +125,248 @@ namespace BeanfunLogin
                 this.errmsg = "LoginUnknown\n\n" + e.Message + "\n" + e.StackTrace;
                 return null;
             }
+        }
+
+        private string TaiwanRegularLogin(string id, string pass, string skey)
+        {
+            const string loginHost = "https://login.beanfun.com";
+
+            try
+            {
+                string loginPageUrl = loginHost + "/Login/Index?pSKey=" + Uri.EscapeDataString(skey);
+                this.InteractiveLoginUrl = loginPageUrl;
+                string response = this.DownloadString(loginPageUrl);
+                SleepRandom();
+
+                string requestVerificationToken = GetInputValue(response, "__RequestVerificationToken");
+                if (String.IsNullOrEmpty(requestVerificationToken))
+                {
+                    this.errmsg = "LoginNoRequestVerificationToken";
+                    return null;
+                }
+
+                this.interactiveRequestVerificationToken = requestVerificationToken;
+                this.Headers.Set("RequestVerificationToken", requestVerificationToken);
+
+                JObject initResult = ParseLoginApiResponse(
+                    this.DownloadString(loginHost + "/Login/InitLogin"));
+                if (initResult == null)
+                    return null;
+
+                if (IsRecaptchaRequired(initResult))
+                {
+                    RequireInteractiveLogin(
+                        "請完成帳號驗證所需的 reCAPTCHA。",
+                        TaiwanInteractiveLoginStage.CheckAccount);
+                    return null;
+                }
+
+                if ((int?)initResult["ResultCode"] == 0)
+                {
+                    SetLoginApiError(initResult, TaiwanInteractiveLoginStage.CheckAccount);
+                    return null;
+                }
+
+                if (!CheckTaiwanAccountType(id, String.Empty))
+                    return null;
+
+                return SubmitTaiwanPassword(id, pass, String.Empty);
+            }
+            catch (Exception e)
+            {
+                this.errmsg = "LoginUnknown\n\n" + e.Message + "\n" + e.StackTrace;
+                return null;
+            }
+            finally
+            {
+                this.Headers.Remove("RequestVerificationToken");
+            }
+        }
+
+        public bool ContinueInteractiveLogin(
+            string id,
+            string pass,
+            string captchaToken,
+            string requestVerificationToken)
+        {
+            if (String.IsNullOrEmpty(captchaToken))
+            {
+                this.errmsg = "LoginNoCaptchaToken";
+                return false;
+            }
+
+            if (!String.IsNullOrEmpty(requestVerificationToken))
+                this.interactiveRequestVerificationToken = requestVerificationToken;
+
+            this.InteractiveLoginRequired = false;
+            this.errmsg = null;
+            this.Headers.Set("RequestVerificationToken", this.interactiveRequestVerificationToken);
+
+            try
+            {
+                if (this.interactiveLoginStage == TaiwanInteractiveLoginStage.CheckAccount)
+                {
+                    if (!CheckTaiwanAccountType(id, captchaToken))
+                        return false;
+
+                    // Beanfun resets the widget after account validation, so the
+                    // password request needs a fresh human-issued token.
+                    RequireInteractiveLogin(
+                        "請完成密碼驗證所需的 reCAPTCHA。",
+                        TaiwanInteractiveLoginStage.SubmitPassword);
+                    return false;
+                }
+
+                if (this.interactiveLoginStage != TaiwanInteractiveLoginStage.SubmitPassword)
+                {
+                    this.errmsg = "LoginInvalidInteractiveStage";
+                    return false;
+                }
+
+                if (SubmitTaiwanPassword(id, pass, captchaToken) == null)
+                    return false;
+
+                this.interactiveLoginStage = TaiwanInteractiveLoginStage.None;
+                return true;
+            }
+            catch (Exception e)
+            {
+                this.errmsg = "LoginUnknown\n\n" + e.Message + "\n" + e.StackTrace;
+                return false;
+            }
+            finally
+            {
+                this.Headers.Remove("RequestVerificationToken");
+            }
+        }
+
+        private bool CheckTaiwanAccountType(string id, string captchaToken)
+        {
+            const string loginHost = "https://login.beanfun.com";
+            JObject accountTypeResult = ParseLoginApiResponse(
+                UploadJson(loginHost + "/Login/CheckAccountType", new
+                {
+                    Account = id,
+                    Captcha = captchaToken
+                }));
+            if (accountTypeResult == null)
+                return false;
+
+            if ((int?)accountTypeResult["ResultCode"] != 1)
+            {
+                SetLoginApiError(accountTypeResult, TaiwanInteractiveLoginStage.CheckAccount);
+                return false;
+            }
+
+            if ((bool?)accountTypeResult.SelectToken("ResultData.IsGamaPass") == true)
+            {
+                this.errmsg = "此帳號已改用 Gama Pass，無法使用已儲存的 Beanfun 帳號密碼直接登入。";
+                return false;
+            }
+
+            return true;
+        }
+
+        private string SubmitTaiwanPassword(string id, string pass, string captchaToken)
+        {
+            const string loginHost = "https://login.beanfun.com";
+            JObject loginResult = ParseLoginApiResponse(
+                UploadJson(loginHost + "/Login/AccountLogin", new
+                {
+                    Account = id,
+                    Captcha = captchaToken,
+                    Pasw = pass,
+                    IsMobile = false
+                }));
+            if (loginResult == null)
+                return null;
+
+            int loginResultCode = (int?)loginResult["ResultCode"] ?? 0;
+            if (loginResultCode == 0 || loginResultCode == 2)
+            {
+                SetLoginApiError(loginResult, TaiwanInteractiveLoginStage.SubmitPassword);
+                return null;
+            }
+
+            // SendLogin performs a browser-side, cross-site session exchange.
+            // Run it in WebView2 so its redirects and scripts can establish bfWebToken.
+            this.InteractiveLoginFinalizationRequired = true;
+            this.errmsg = null;
+            return String.Empty;
+        }
+
+        private string GetInputValue(string html, string inputName)
+        {
+            Regex inputRegex = new Regex("<input\\b[^>]*>", RegexOptions.IgnoreCase);
+            Regex nameRegex = new Regex("\\bname\\s*=\\s*[\"']" + Regex.Escape(inputName) + "[\"']", RegexOptions.IgnoreCase);
+            Regex valueRegex = new Regex("\\bvalue\\s*=\\s*[\"']([^\"']*)[\"']", RegexOptions.IgnoreCase);
+
+            foreach (Match inputMatch in inputRegex.Matches(html))
+            {
+                if (!nameRegex.IsMatch(inputMatch.Value))
+                    continue;
+
+                Match valueMatch = valueRegex.Match(inputMatch.Value);
+                return valueMatch.Success ? WebUtility.HtmlDecode(valueMatch.Groups[1].Value) : null;
+            }
+
+            return null;
+        }
+
+        private string UploadJson(string url, object payload)
+        {
+            this.Headers.Set("User-Agent", userAgent);
+            this.Headers.Set("Accept-Encoding", "identity");
+            this.Headers.Set("Content-Type", "application/json");
+
+            try
+            {
+                byte[] requestData = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(payload));
+                return Encoding.UTF8.GetString(base.UploadData(url, "POST", requestData));
+            }
+            finally
+            {
+                this.Headers.Remove("Content-Type");
+            }
+        }
+
+        private JObject ParseLoginApiResponse(string response)
+        {
+            try
+            {
+                return JObject.Parse(response);
+            }
+            catch
+            {
+                this.errmsg = "LoginJsonParseFailed";
+                return null;
+            }
+        }
+
+        private bool IsRecaptchaRequired(JObject result)
+        {
+            if ((bool?)result.SelectToken("ResultData.IsRecaptcha") == true)
+                return true;
+
+            string message = (string)result["ResultMessage"];
+            return !String.IsNullOrEmpty(message) &&
+                (message.IndexOf("reCAPTCHA", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 message.Contains("我不是機器人"));
+        }
+
+        private void SetLoginApiError(JObject result, TaiwanInteractiveLoginStage stage)
+        {
+            if (IsRecaptchaRequired(result))
+                RequireInteractiveLogin("Beanfun 要求完成 reCAPTCHA 驗證。", stage);
+            else
+                this.errmsg = (string)result["ResultMessage"] ?? "LoginApiError";
+        }
+
+        private void RequireInteractiveLogin(string message, TaiwanInteractiveLoginStage stage)
+        {
+            this.interactiveLoginStage = stage;
+            this.InteractiveLoginRequired = true;
+            this.errmsg = message;
         }
 
         public class QRCodeClass
@@ -280,10 +533,13 @@ namespace BeanfunLogin
 
                 if (response == null)
                 { this.errmsg = "LoginNoResponse"; return null; }
-                Regex regex = new Regex("skey=(.*)&display");
-                if (!regex.IsMatch(response))
+                Match skeyMatch = Regex.Match(
+                    this.ResponseUri.Query,
+                    "(?:^|[?&])(?:skey|pSKey)=([^&]+)",
+                    RegexOptions.IgnoreCase);
+                if (!skeyMatch.Success)
                 { this.errmsg = "LoginNoSkey"; return null; }
-                return regex.Match(response).Groups[1].Value;
+                return Uri.UnescapeDataString(skeyMatch.Groups[1].Value);
             }
             else
             {
@@ -300,6 +556,11 @@ namespace BeanfunLogin
         public void Login(string id, string pass, QRCodeClass qrcodeClass = null, string service_code = "610074", string service_region = "T9")
         {
             this.webtoken = null;
+            this.InteractiveLoginRequired = false;
+            this.InteractiveLoginFinalizationRequired = false;
+            this.InteractiveLoginUrl = null;
+            this.interactiveLoginStage = TaiwanInteractiveLoginStage.None;
+            this.interactiveRequestVerificationToken = null;
             try
             {
                 string response = null;
@@ -315,6 +576,8 @@ namespace BeanfunLogin
                 //}
                 Debug.WriteLine("GetSessionkey");
                 skey = GetSessionkey();
+                if (skey == null)
+                    return;
 
                 //switch (loginMethod)
                 //{
@@ -333,34 +596,39 @@ namespace BeanfunLogin
                 if (akey == null)
                     return;
 
+                if (radval == "TW" && this.InteractiveLoginFinalizationRequired)
+                    return;
+
                 string host;
                 if (radval == "TW")
                     host = "tw.beanfun.com";
                 else
                     host = "bfweb.hk.beanfun.com";
 
-                NameValueCollection payload = new NameValueCollection();
-                payload.Add("SessionKey", skey);
-                payload.Add("AuthKey", akey);
-                payload.Add("ServiceCode", "");
-                payload.Add("ServiceRegion", "");
-                payload.Add("ServiceAccountSN", "0");
                 Debug.WriteLine("skey : " + skey);
                 Debug.WriteLine("akey : " + akey);
-                //response = Encoding.UTF8.GetString(this.UploadValues($"https://{host}/beanfun_block/bflogin/return.aspx", payload));
-                response = this.UploadString($"https://{host}/beanfun_block/bflogin/return.aspx", payload);
-                SleepRandom();
 
-                Debug.WriteLine(response);
-                //response = this.DownloadString($"https://{host}/" + this.ResponseHeaders["Location"]);
-                response = this.DownloadString($"https://{host}/{this.ResponseHeaders["Location"]}");
-                SleepRandom();
+                if (radval != "TW")
+                {
+                    NameValueCollection payload = new NameValueCollection();
+                    payload.Add("SessionKey", skey);
+                    payload.Add("AuthKey", akey);
+                    payload.Add("ServiceCode", "");
+                    payload.Add("ServiceRegion", "");
+                    payload.Add("ServiceAccountSN", "0");
+                    response = this.UploadString($"https://{host}/beanfun_block/bflogin/return.aspx", payload);
+                    SleepRandom();
 
-                Debug.WriteLine(response);
-                Debug.WriteLine(this.ResponseHeaders);
+                    Debug.WriteLine(response);
+                    response = this.DownloadString($"https://{host}/{this.ResponseHeaders["Location"]}");
+                    SleepRandom();
+
+                    Debug.WriteLine(response);
+                    Debug.WriteLine(this.ResponseHeaders);
+                }
 
                 this.webtoken = this.GetCookie("bfWebToken");
-                if (this.webtoken == "")
+                if (String.IsNullOrEmpty(this.webtoken))
                 { this.errmsg = "LoginNoWebtoken"; return; }
 
                 Debug.Write("GetAccounts");

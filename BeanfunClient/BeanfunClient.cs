@@ -107,6 +107,31 @@ namespace BeanfunLogin
             return null;
         }
 
+        public CookieCollection GetCookiesForUri(Uri uri)
+        {
+            return this.CookieContainer.GetCookies(uri);
+        }
+
+        public void ImportCookie(Cookie cookie)
+        {
+            this.CookieContainer.Add(cookie);
+        }
+
+        public bool CompleteInteractiveLogin()
+        {
+            this.webtoken = this.GetCookie("bfWebToken");
+            if (String.IsNullOrEmpty(this.webtoken))
+            {
+                this.errmsg = "LoginNoWebtoken";
+                return false;
+            }
+
+            this.InteractiveLoginRequired = false;
+            this.InteractiveLoginFinalizationRequired = false;
+            this.errmsg = null;
+            return true;
+        }
+
         private string GetCurrentTime(int method = 0)
         {
             DateTime date = DateTime.Now;
