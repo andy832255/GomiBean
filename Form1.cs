@@ -91,7 +91,11 @@ namespace GomiBean
 
                 Sleep.SleepTime = 0;
                 //登入
-                Login();
+                if (!Login())
+                {
+                    GetSleepLbl();
+                    return;
+                }
                 GameStart();
                 GetSleepLbl();
             }
@@ -104,7 +108,7 @@ namespace GomiBean
         }
 
         #region Login
-        private void Login()
+        private bool Login()
         {
             Debug.WriteLine("Login");
 
@@ -116,20 +120,63 @@ namespace GomiBean
             {
                 this.bfClient = new BeanfunClient();
                 this.bfClient.Login(this.accountInput.Text, this.passwdInput.Text, this.qrcodeClass, this.service_code, this.service_region);
+                while (this.bfClient.InteractiveLoginRequired)
+                {
+                    this.UseWaitCursor = false;
+                    using (WebLoginForm webLoginForm = new WebLoginForm(this.bfClient, WebLoginFormMode.Captcha))
+                    {
+                        if (webLoginForm.ShowDialog(this) != DialogResult.OK)
+                        {
+                            this.lblMessage.Text = "登入未完成。";
+                            return false;
+                        }
+
+                        bool loginCompleted = this.bfClient.ContinueInteractiveLogin(
+                            this.accountInput.Text,
+                            this.passwdInput.Text,
+                            webLoginForm.CaptchaToken,
+                            webLoginForm.RequestVerificationToken);
+                        if (!loginCompleted && !this.bfClient.InteractiveLoginRequired)
+                        {
+                            this.lblMessage.Text = "登入失敗：\n" + this.bfClient.errmsg;
+                            return false;
+                        }
+                    }
+                    this.UseWaitCursor = true;
+                }
+
+                if (this.bfClient.InteractiveLoginFinalizationRequired)
+                {
+                    this.UseWaitCursor = false;
+                    using (WebLoginForm webLoginForm = new WebLoginForm(this.bfClient, WebLoginFormMode.CompleteLogin))
+                    {
+                        if (webLoginForm.ShowDialog(this) != DialogResult.OK ||
+                            !this.bfClient.CompleteInteractiveLogin())
+                        {
+                            this.lblMessage.Text = "登入失敗：\n" +
+                                (this.bfClient.errmsg ?? "Beanfun 登入工作階段未完成。");
+                            return false;
+                        }
+                    }
+                    this.UseWaitCursor = true;
+                }
+
                 if (this.bfClient.errmsg != null)
                 {
                     Debug.Write(this.bfClient.errmsg); lblMessage.Text = "登入失敗 : \n" + this.bfClient.errmsg;
-                    this.loginButton.Text = "重新登入";
-                    this.UseWaitCursor = false;
-                    return;
+                    return false;
                 }
                 else
                 {
                     // Login completed.
                     this.bfClient.GetAccounts(service_code, service_region);
-                    this.loginButton.Text = "重新登入";
-                    this.UseWaitCursor = false;
+                    if (this.bfClient.errmsg != null)
+                    {
+                        this.lblMessage.Text = "登入後無法取得遊戲帳號：\n" + this.bfClient.errmsg;
+                        return false;
+                    }
                     lblMessage.Text = accountInput.Text + "\n登入成功";
+                    return true;
                 }
 
             }
@@ -137,6 +184,12 @@ namespace GomiBean
             {
                 Debug.Write("登入失敗，未知的錯誤。\n\n" + ex.Message + "\n" + ex.StackTrace);
                 lblMessage.Text = "登入失敗，未知的錯誤。\n\n" + ex.Message + "\n" + ex.StackTrace;
+                return false;
+            }
+            finally
+            {
+                this.loginButton.Text = "重新登入";
+                this.UseWaitCursor = false;
             }
         }
         #endregion
