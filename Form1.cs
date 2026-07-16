@@ -61,11 +61,26 @@ namespace GomiBean
             catch (Exception ex) { MessageBox.Show(ex.ToString()); }
         }
 
+        private void qrLoginButton_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                Sleep.SleepTime = 0;
+                LoginWithQrCode();
+                GetSleepLbl();
+            }
+            catch (Exception ex) { MessageBox.Show(ex.ToString()); }
+        }
+
         private void btnGamestart_Click(object sender, EventArgs e)
         {
             try
             {
-                if (string.IsNullOrEmpty(passwdInput.Text)) { lblMessage.Text = "請輸入密碼"; return; }
+                if (this.bfClient == null || this.bfClient.accountList.Count == 0)
+                {
+                    lblMessage.Text = "請先登入";
+                    return;
+                }
                 Sleep.SleepTime = 0;
                 GameStart();
                 GetSleepLbl();
@@ -108,6 +123,61 @@ namespace GomiBean
         }
 
         #region Login
+        private bool LoginWithQrCode()
+        {
+            Debug.WriteLine("QR code login");
+            this.UseWaitCursor = true;
+            this.btnQrLogin.Text = "請稍後...";
+
+            try
+            {
+                this.bfClient = new BeanfunClient();
+                if (!this.bfClient.BeginQrCodeLogin())
+                {
+                    this.lblMessage.Text = "QR 登入初始化失敗：\n" + this.bfClient.errmsg;
+                    return false;
+                }
+
+                this.UseWaitCursor = false;
+                using (WebLoginForm webLoginForm =
+                    new WebLoginForm(this.bfClient, WebLoginFormMode.QrCode))
+                {
+                    if (webLoginForm.ShowDialog(this) != DialogResult.OK)
+                    {
+                        this.lblMessage.Text = "QR 登入未完成。";
+                        return false;
+                    }
+                }
+
+                if (!this.bfClient.CompleteInteractiveLogin())
+                {
+                    this.lblMessage.Text = "QR 登入失敗：\n" + this.bfClient.errmsg;
+                    return false;
+                }
+
+                this.bfClient.GetAccounts(this.service_code, this.service_region);
+                if (this.bfClient.errmsg != null)
+                {
+                    this.lblMessage.Text = "登入後無法取得遊戲帳號：\n" + this.bfClient.errmsg;
+                    return false;
+                }
+
+                this.lblMessage.Text = "QR Code\n登入成功";
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.Write("QR 登入失敗，未知的錯誤。\n\n" + ex.Message + "\n" + ex.StackTrace);
+                this.lblMessage.Text = "QR 登入失敗，未知的錯誤。\n\n" + ex.Message;
+                return false;
+            }
+            finally
+            {
+                this.btnQrLogin.Text = "QR 登入";
+                this.UseWaitCursor = false;
+            }
+        }
+
         private bool Login()
         {
             Debug.WriteLine("Login");
@@ -389,13 +459,21 @@ namespace GomiBean
 
         private void radHK_CheckedChanged(object sender, EventArgs e)
         {
-            if (radHK.Checked) { BeanfunClient.radval = "HK"; }
+            if (radHK.Checked)
+            {
+                BeanfunClient.radval = "HK";
+                this.btnQrLogin.Enabled = false;
+            }
             Debug.WriteLine(BeanfunClient.radval);
         }
 
         private void radTW_CheckedChanged(object sender, EventArgs e)
         {
-            if (radTW.Checked) { BeanfunClient.radval = "TW"; }
+            if (radTW.Checked)
+            {
+                BeanfunClient.radval = "TW";
+                this.btnQrLogin.Enabled = true;
+            }
             Debug.WriteLine(BeanfunClient.radval);
         }
 

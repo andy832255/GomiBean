@@ -15,7 +15,8 @@ namespace GomiBean
     internal enum WebLoginFormMode
     {
         Captcha,
-        CompleteLogin
+        CompleteLogin,
+        QrCode
     }
 
     internal sealed class WebLoginForm : Form
@@ -85,6 +86,14 @@ namespace GomiBean
                 this.ClientSize = new Size(460, 120);
                 this.MinimumSize = new Size(420, 150);
                 this.webView.Visible = false;
+            }
+            else if (this.mode == WebLoginFormMode.QrCode)
+            {
+                this.Text = "Beanfun QR code login";
+                this.statusLabel.Text =
+                    "Use the beanfun! app to scan the QR code. This window closes automatically after login.";
+                this.ClientSize = new Size(640, 650);
+                this.MinimumSize = new Size(520, 520);
             }
 
             this.captchaPollTimer = new Timer { Interval = 400 };
@@ -165,11 +174,20 @@ namespace GomiBean
             if (this.completingCaptcha)
                 return;
 
-            if (this.mode == WebLoginFormMode.CompleteLogin)
+            if (this.mode == WebLoginFormMode.CompleteLogin ||
+                this.mode == WebLoginFormMode.QrCode)
             {
-                this.statusLabel.Text = e.IsSuccess
-                    ? "Waiting for the Beanfun login session..."
-                    : "The Beanfun page reported a navigation error; checking the session...";
+                if (this.mode == WebLoginFormMode.CompleteLogin)
+                {
+                    this.statusLabel.Text = e.IsSuccess
+                        ? "Waiting for the Beanfun login session..."
+                        : "The Beanfun page reported a navigation error; checking the session...";
+                }
+                else if (!e.IsSuccess)
+                {
+                    this.statusLabel.Text =
+                        "The Beanfun QR page reported a navigation error. You can cancel and try again.";
+                }
                 this.captchaPollTimer.Start();
                 return;
             }
@@ -192,7 +210,8 @@ namespace GomiBean
             this.checkingCaptcha = true;
             try
             {
-                if (this.mode == WebLoginFormMode.CompleteLogin)
+                if (this.mode == WebLoginFormMode.CompleteLogin ||
+                    this.mode == WebLoginFormMode.QrCode)
                 {
                     await TryCompleteLogin();
                     return;
