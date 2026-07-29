@@ -37,12 +37,20 @@ namespace GomiBean
 
         private GamePathDB gamePaths = new GamePathDB();
         private string otp;
+        private const int KeepAliveIntervalMilliseconds = 3 * 60 * 1000;
+        private readonly System.Windows.Forms.Timer keepAliveTimer;
+        private bool keepAliveInProgress;
 
 
 
         public Form1()
         {
             InitializeComponent();
+            this.keepAliveTimer = new System.Windows.Forms.Timer
+            {
+                Interval = KeepAliveIntervalMilliseconds
+            };
+            this.keepAliveTimer.Tick += KeepAliveTimer_Tick;
             Debug.WriteLine("init start");
             init();
             Debug.WriteLine("init end");
@@ -131,6 +139,7 @@ namespace GomiBean
 
             try
             {
+                StopKeepAlive();
                 this.bfClient = new BeanfunClient();
                 if (!this.bfClient.BeginQrCodeLogin())
                 {
@@ -163,6 +172,7 @@ namespace GomiBean
                 }
 
                 this.lblMessage.Text = "QR Code\n登入成功";
+                StartKeepAlive();
                 return true;
             }
             catch (Exception ex)
@@ -188,6 +198,7 @@ namespace GomiBean
 
             try
             {
+                StopKeepAlive();
                 this.bfClient = new BeanfunClient();
                 this.bfClient.Login(this.accountInput.Text, this.passwdInput.Text, this.qrcodeClass, this.service_code, this.service_region);
                 while (this.bfClient.InteractiveLoginRequired)
@@ -246,6 +257,7 @@ namespace GomiBean
                         return false;
                     }
                     lblMessage.Text = accountInput.Text + "\n登入成功";
+                    StartKeepAlive();
                     return true;
                 }
 
@@ -263,6 +275,60 @@ namespace GomiBean
             }
         }
         #endregion
+
+        private void StartKeepAlive()
+        {
+            this.keepAliveInProgress = false;
+            this.keepAliveTimer.Stop();
+            this.keepAliveTimer.Start();
+            Debug.WriteLine("Beanfun keep-alive started.");
+        }
+
+        private void StopKeepAlive()
+        {
+            if (this.keepAliveTimer == null)
+                return;
+
+            this.keepAliveTimer.Stop();
+            Debug.WriteLine("Beanfun keep-alive stopped.");
+        }
+
+        private async void KeepAliveTimer_Tick(object sender, EventArgs e)
+        {
+            if (this.keepAliveInProgress || this.bfClient == null)
+                return;
+
+            this.keepAliveInProgress = true;
+            BeanfunClient client = this.bfClient;
+            try
+            {
+                BeanfunClient.KeepAliveStatus status = await Task.Run(() => client.KeepAlive());
+                if (client != this.bfClient || this.IsDisposed || this.Disposing)
+                    return;
+
+                if (status == BeanfunClient.KeepAliveStatus.LoggedOut)
+                {
+                    StopKeepAlive();
+                    client.InvalidateSession();
+                    this.lblMessage.Text = "Beanfun 登入已逾時，請重新登入。";
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Beanfun keep-alive failed: " + ex.Message);
+            }
+            finally
+            {
+                this.keepAliveInProgress = false;
+            }
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            StopKeepAlive();
+            this.keepAliveTimer.Dispose();
+            base.OnFormClosed(e);
+        }
 
         #region GameStart
         private void GameStart()

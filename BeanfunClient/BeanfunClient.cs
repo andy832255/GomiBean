@@ -6,12 +6,21 @@ using System.Net;
 using System.Windows.Forms;
 using System.Diagnostics;
 using System.Collections.Specialized;
+using System.IO;
+using System.Text.RegularExpressions;
 
 
 namespace BeanfunLogin
 {
     public partial class BeanfunClient : WebClient
     {
+        public enum KeepAliveStatus
+        {
+            Alive,
+            LoggedOut,
+            NetworkError
+        }
+
         private System.Net.CookieContainer CookieContainer;
         private Uri ResponseUri;
         public string errmsg;
@@ -146,13 +155,62 @@ namespace BeanfunLogin
             }
         }
 
+        public KeepAliveStatus KeepAlive()
+        {
+            if (String.IsNullOrEmpty(this.webtoken))
+                return KeepAliveStatus.LoggedOut;
+
+            string host = radval == "TW" ? "tw.beanfun.com" : "bfweb.hk.beanfun.com";
+            string url = $"https://{host}/beanfun_block/generic_handlers/echo_token.ashx?webtoken=1&d={Environment.TickCount}";
+
+            try
+            {
+                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
+                request.CookieContainer = this.CookieContainer;
+                request.UserAgent = userAgent;
+                request.AllowAutoRedirect = true;
+                request.Timeout = 15000;
+                request.ReadWriteTimeout = 15000;
+
+                string responseText;
+                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+                using (StreamReader reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
+                    responseText = reader.ReadToEnd();
+
+                Debug.WriteLine(GetCurrentTime() + " @ " + responseText);
+                Match resultCode = Regex.Match(
+                    responseText,
+                    @"ResultCode\s*:\s*(\d+)",
+                    RegexOptions.IgnoreCase);
+
+                if (resultCode.Success && resultCode.Groups[1].Value == "1")
+                    return KeepAliveStatus.Alive;
+
+                if ((resultCode.Success && resultCode.Groups[1].Value == "0") ||
+                    responseText.IndexOf("logged out", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return KeepAliveStatus.LoggedOut;
+                }
+
+                return KeepAliveStatus.NetworkError;
+            }
+            catch (WebException e)
+            {
+                Debug.WriteLine("Beanfun keep-alive failed: " + e.Message);
+                return KeepAliveStatus.NetworkError;
+            }
+        }
+
+        public void InvalidateSession()
+        {
+            this.webtoken = null;
+            this.accountList.Clear();
+            this.errmsg = "LoginSessionExpired";
+        }
+
         public void Ping()
         {
-            byte[] raw = null;
-
-            raw = this.DownloadData("https://tw.beanfun.com/beanfun_block/generic_handlers/echo_token.ashx?webtoken=1");
-            string ret = Encoding.GetString(raw);
-            Debug.WriteLine(GetCurrentTime() + " @ " + ret);
+            KeepAlive();
         }
 
     }
