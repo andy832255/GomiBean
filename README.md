@@ -4,7 +4,6 @@
 參考: https://github.com/BeanfunLogin/BeanfunLogin  
 
 🔶支援HK帳號登入(2023.3.2)  
-![image](https://github.com/andy832255/GomiBean/assets/60883641/0f0fd7bd-4ddc-4cbd-a91b-1c3ae279d1a8)
 
 🔶使用說明:  
 1.開啟GomiBean.exe  
