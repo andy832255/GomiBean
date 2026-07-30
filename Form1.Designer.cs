@@ -49,234 +49,305 @@ namespace GomiBean
             this.groupBox1 = new System.Windows.Forms.GroupBox();
             this.radHK = new System.Windows.Forms.RadioButton();
             this.radTW = new System.Windows.Forms.RadioButton();
+            this.loginSectionLabel = new System.Windows.Forms.Label();
+            this.accountsSectionLabel = new System.Windows.Forms.Label();
             this.groupBox1.SuspendLayout();
             this.SuspendLayout();
             // 
             // export
             // 
-            this.export.Location = new System.Drawing.Point(273, 249);
+            this.export.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(54)))), ((int)(((byte)(65)))), ((int)(((byte)(82)))));
+            this.export.FlatAppearance.BorderSize = 0;
+            this.export.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.export.ForeColor = System.Drawing.Color.White;
+            this.export.Location = new System.Drawing.Point(370, 421);
             this.export.Name = "export";
-            this.export.Size = new System.Drawing.Size(50, 30);
+            this.export.Size = new System.Drawing.Size(88, 36);
             this.export.TabIndex = 59;
             this.export.Text = "讀取";
-            this.export.UseVisualStyleBackColor = true;
+            this.export.UseVisualStyleBackColor = false;
             this.export.Click += new System.EventHandler(this.export_Click);
             // 
             // import
             // 
-            this.import.Location = new System.Drawing.Point(328, 248);
+            this.import.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(122)))), ((int)(((byte)(140)))));
+            this.import.FlatAppearance.BorderSize = 0;
+            this.import.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.import.ForeColor = System.Drawing.Color.White;
+            this.import.Location = new System.Drawing.Point(469, 421);
             this.import.Name = "import";
-            this.import.Size = new System.Drawing.Size(50, 30);
+            this.import.Size = new System.Drawing.Size(88, 36);
             this.import.TabIndex = 58;
             this.import.Text = "儲存";
-            this.import.UseVisualStyleBackColor = true;
+            this.import.UseVisualStyleBackColor = false;
             this.import.Click += new System.EventHandler(this.import_Click);
             // 
             // delete
             // 
-            this.delete.Location = new System.Drawing.Point(384, 248);
+            this.delete.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(55)))), ((int)(((byte)(65)))));
+            this.delete.FlatAppearance.BorderSize = 0;
+            this.delete.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.delete.ForeColor = System.Drawing.Color.White;
+            this.delete.Location = new System.Drawing.Point(568, 421);
             this.delete.Name = "delete";
-            this.delete.Size = new System.Drawing.Size(50, 30);
+            this.delete.Size = new System.Drawing.Size(88, 36);
             this.delete.TabIndex = 57;
             this.delete.Text = "刪除";
-            this.delete.UseVisualStyleBackColor = true;
+            this.delete.UseVisualStyleBackColor = false;
             this.delete.Click += new System.EventHandler(this.delete_Click);
             // 
             // accounts
             // 
+            this.accounts.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(35)))), ((int)(((byte)(43)))), ((int)(((byte)(55)))));
+            this.accounts.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.accounts.Font = new System.Drawing.Font("微軟正黑體", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
+            this.accounts.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(229)))), ((int)(((byte)(231)))), ((int)(((byte)(235)))));
             this.accounts.FormattingEnabled = true;
-            this.accounts.ItemHeight = 12;
-            this.accounts.Location = new System.Drawing.Point(273, 24);
+            this.accounts.ItemHeight = 17;
+            this.accounts.Location = new System.Drawing.Point(370, 94);
             this.accounts.Name = "accounts";
-            this.accounts.Size = new System.Drawing.Size(160, 208);
+            this.accounts.Size = new System.Drawing.Size(286, 308);
             this.accounts.TabIndex = 56;
             // 
             // passwdInput
             // 
+            this.passwdInput.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(35)))), ((int)(((byte)(43)))), ((int)(((byte)(55)))));
+            this.passwdInput.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.passwdInput.Font = new System.Drawing.Font("微軟正黑體", 11F);
+            this.passwdInput.ForeColor = System.Drawing.Color.White;
             this.passwdInput.ImeMode = System.Windows.Forms.ImeMode.Disable;
-            this.passwdInput.Location = new System.Drawing.Point(89, 153);
+            this.passwdInput.Location = new System.Drawing.Point(24, 266);
             this.passwdInput.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.passwdInput.Name = "passwdInput";
             this.passwdInput.PasswordChar = '*';
-            this.passwdInput.Size = new System.Drawing.Size(142, 22);
+            this.passwdInput.Size = new System.Drawing.Size(300, 27);
             this.passwdInput.TabIndex = 50;
             // 
             // passLabel
             // 
-            this.passLabel.Font = new System.Drawing.Font("微軟正黑體", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.passLabel.Location = new System.Drawing.Point(15, 153);
+            this.passLabel.Font = new System.Drawing.Font("微軟正黑體", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
+            this.passLabel.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(156)))), ((int)(((byte)(163)))), ((int)(((byte)(175)))));
+            this.passLabel.Location = new System.Drawing.Point(24, 239);
             this.passLabel.Name = "passLabel";
             this.passLabel.RightToLeft = System.Windows.Forms.RightToLeft.No;
-            this.passLabel.Size = new System.Drawing.Size(69, 19);
+            this.passLabel.Size = new System.Drawing.Size(120, 20);
             this.passLabel.TabIndex = 49;
             this.passLabel.Text = "密碼";
-            this.passLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.passLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // accountLabel
             // 
-            this.accountLabel.Font = new System.Drawing.Font("微軟正黑體", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.accountLabel.Location = new System.Drawing.Point(15, 112);
+            this.accountLabel.Font = new System.Drawing.Font("微軟正黑體", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
+            this.accountLabel.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(156)))), ((int)(((byte)(163)))), ((int)(((byte)(175)))));
+            this.accountLabel.Location = new System.Drawing.Point(24, 178);
             this.accountLabel.Name = "accountLabel";
-            this.accountLabel.Size = new System.Drawing.Size(69, 19);
+            this.accountLabel.Size = new System.Drawing.Size(120, 20);
             this.accountLabel.TabIndex = 48;
             this.accountLabel.Text = "帳號";
-            this.accountLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.accountLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // accountInput
             // 
+            this.accountInput.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(35)))), ((int)(((byte)(43)))), ((int)(((byte)(55)))));
+            this.accountInput.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.accountInput.Font = new System.Drawing.Font("微軟正黑體", 11F);
+            this.accountInput.ForeColor = System.Drawing.Color.White;
             this.accountInput.ImeMode = System.Windows.Forms.ImeMode.Disable;
-            this.accountInput.Location = new System.Drawing.Point(89, 112);
+            this.accountInput.Location = new System.Drawing.Point(24, 205);
             this.accountInput.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.accountInput.Name = "accountInput";
-            this.accountInput.Size = new System.Drawing.Size(142, 22);
+            this.accountInput.Size = new System.Drawing.Size(300, 27);
             this.accountInput.TabIndex = 47;
             // 
             // loginButton
             // 
-            this.loginButton.Font = new System.Drawing.Font("微軟正黑體", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.loginButton.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(79)))), ((int)(((byte)(120)))), ((int)(((byte)(159)))));
+            this.loginButton.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(122)))), ((int)(((byte)(140)))));
+            this.loginButton.FlatAppearance.BorderSize = 0;
+            this.loginButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.loginButton.Font = new System.Drawing.Font("微軟正黑體", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
+            this.loginButton.ForeColor = System.Drawing.Color.White;
             this.loginButton.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.loginButton.Location = new System.Drawing.Point(35, 205);
+            this.loginButton.Location = new System.Drawing.Point(24, 311);
             this.loginButton.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.loginButton.Name = "loginButton";
-            this.loginButton.Size = new System.Drawing.Size(87, 29);
+            this.loginButton.Size = new System.Drawing.Size(145, 42);
             this.loginButton.TabIndex = 46;
             this.loginButton.Text = "登入";
-            this.loginButton.UseVisualStyleBackColor = true;
+            this.loginButton.UseVisualStyleBackColor = false;
             this.loginButton.Click += new System.EventHandler(this.loginButton_Click);
-            //
+            // 
             // btnQrLogin
-            //
-            this.btnQrLogin.Font = new System.Drawing.Font("微軟正黑體", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.btnQrLogin.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(79)))), ((int)(((byte)(120)))), ((int)(((byte)(159)))));
-            this.btnQrLogin.Location = new System.Drawing.Point(35, 244);
+            // 
+            this.btnQrLogin.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(54)))), ((int)(((byte)(65)))), ((int)(((byte)(82)))));
+            this.btnQrLogin.FlatAppearance.BorderSize = 0;
+            this.btnQrLogin.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnQrLogin.Font = new System.Drawing.Font("微軟正黑體", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
+            this.btnQrLogin.ForeColor = System.Drawing.Color.White;
+            this.btnQrLogin.Location = new System.Drawing.Point(179, 311);
             this.btnQrLogin.Name = "btnQrLogin";
-            this.btnQrLogin.Size = new System.Drawing.Size(66, 30);
+            this.btnQrLogin.Size = new System.Drawing.Size(145, 42);
             this.btnQrLogin.TabIndex = 71;
             this.btnQrLogin.Text = "QR 登入";
-            this.btnQrLogin.UseVisualStyleBackColor = true;
+            this.btnQrLogin.UseVisualStyleBackColor = false;
             this.btnQrLogin.Click += new System.EventHandler(this.qrLoginButton_Click);
             // 
             // button2
             // 
-            this.button2.Font = new System.Drawing.Font("微軟正黑體", 8.8F);
-            this.button2.ForeColor = System.Drawing.Color.CornflowerBlue;
-            this.button2.Location = new System.Drawing.Point(35, 52);
+            this.button2.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(54)))), ((int)(((byte)(65)))), ((int)(((byte)(82)))));
+            this.button2.FlatAppearance.BorderSize = 0;
+            this.button2.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.button2.Font = new System.Drawing.Font("微軟正黑體", 10F);
+            this.button2.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(231)))), ((int)(((byte)(255)))));
+            this.button2.Location = new System.Drawing.Point(24, 111);
             this.button2.Name = "button2";
-            this.button2.Size = new System.Drawing.Size(196, 40);
+            this.button2.Size = new System.Drawing.Size(300, 42);
             this.button2.TabIndex = 64;
             this.button2.Text = "*設定遊戲路徑";
-            this.button2.UseVisualStyleBackColor = true;
+            this.button2.UseVisualStyleBackColor = false;
             this.button2.Click += new System.EventHandler(this.button2_Click);
             // 
             // btnGamestart
             // 
-            this.btnGamestart.Font = new System.Drawing.Font("微軟正黑體", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.btnGamestart.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(79)))), ((int)(((byte)(120)))), ((int)(((byte)(159)))));
+            this.btnGamestart.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(36)))), ((int)(((byte)(150)))), ((int)(((byte)(105)))));
+            this.btnGamestart.FlatAppearance.BorderSize = 0;
+            this.btnGamestart.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnGamestart.Font = new System.Drawing.Font("微軟正黑體", 11F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
+            this.btnGamestart.ForeColor = System.Drawing.Color.White;
             this.btnGamestart.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.btnGamestart.Location = new System.Drawing.Point(136, 205);
+            this.btnGamestart.Location = new System.Drawing.Point(24, 419);
             this.btnGamestart.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnGamestart.Name = "btnGamestart";
             this.btnGamestart.Size = new System.Drawing.Size(95, 29);
             this.btnGamestart.TabIndex = 65;
             this.btnGamestart.Text = "啟動遊戲";
-            this.btnGamestart.UseVisualStyleBackColor = true;
+            this.btnGamestart.UseVisualStyleBackColor = false;
             this.btnGamestart.Click += new System.EventHandler(this.btnGamestart_Click);
             // 
             // lblMessage
             // 
-            this.lblMessage.AutoSize = true;
-            this.lblMessage.Font = new System.Drawing.Font("微軟正黑體", 19.25F);
-            this.lblMessage.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(212)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-            this.lblMessage.Location = new System.Drawing.Point(29, 289);
+            this.lblMessage.Font = new System.Drawing.Font("微軟正黑體", 10F);
+            this.lblMessage.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(196)))), ((int)(((byte)(220)))), ((int)(((byte)(255)))));
+            this.lblMessage.Location = new System.Drawing.Point(24, 478);
             this.lblMessage.Name = "lblMessage";
-            this.lblMessage.Size = new System.Drawing.Size(0, 33);
+            this.lblMessage.Size = new System.Drawing.Size(632, 48);
             this.lblMessage.TabIndex = 66;
             // 
             // btnOneClick
             // 
-            this.btnOneClick.Font = new System.Drawing.Font("微軟正黑體", 15.75F);
-            this.btnOneClick.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(157)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
+            this.btnOneClick.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(87)))), ((int)(((byte)(68)))), ((int)(((byte)(181)))));
+            this.btnOneClick.FlatAppearance.BorderSize = 0;
+            this.btnOneClick.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnOneClick.Font = new System.Drawing.Font("微軟正黑體", 11F, System.Drawing.FontStyle.Bold);
+            this.btnOneClick.ForeColor = System.Drawing.Color.White;
             this.btnOneClick.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.btnOneClick.Location = new System.Drawing.Point(110, 242);
+            this.btnOneClick.Location = new System.Drawing.Point(24, 365);
             this.btnOneClick.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnOneClick.Name = "btnOneClick";
-            this.btnOneClick.Size = new System.Drawing.Size(121, 34);
+            this.btnOneClick.Size = new System.Drawing.Size(300, 42);
             this.btnOneClick.TabIndex = 67;
             this.btnOneClick.Text = "一鍵登入";
-            this.btnOneClick.UseVisualStyleBackColor = true;
+            this.btnOneClick.UseVisualStyleBackColor = false;
             this.btnOneClick.Click += new System.EventHandler(this.btnOneClick_Click);
             // 
             // lblTimeTitle
             // 
             this.lblTimeTitle.AutoSize = true;
-            this.lblTimeTitle.Font = new System.Drawing.Font("微軟正黑體", 14.25F);
-            this.lblTimeTitle.ForeColor = System.Drawing.Color.Crimson;
-            this.lblTimeTitle.Location = new System.Drawing.Point(269, 328);
+            this.lblTimeTitle.Font = new System.Drawing.Font("微軟正黑體", 9F);
+            this.lblTimeTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(156)))), ((int)(((byte)(163)))), ((int)(((byte)(175)))));
+            this.lblTimeTitle.Location = new System.Drawing.Point(370, 472);
             this.lblTimeTitle.Name = "lblTimeTitle";
-            this.lblTimeTitle.Size = new System.Drawing.Size(87, 24);
+            this.lblTimeTitle.Size = new System.Drawing.Size(55, 16);
             this.lblTimeTitle.TabIndex = 68;
             this.lblTimeTitle.Text = "耗時(ms)";
             // 
             // lblTime
             // 
             this.lblTime.AutoSize = true;
-            this.lblTime.Font = new System.Drawing.Font("微軟正黑體", 14.25F);
-            this.lblTime.ForeColor = System.Drawing.Color.Crimson;
-            this.lblTime.Location = new System.Drawing.Point(362, 328);
+            this.lblTime.Font = new System.Drawing.Font("微軟正黑體", 9F, System.Drawing.FontStyle.Bold);
+            this.lblTime.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(234)))), ((int)(((byte)(212)))));
+            this.lblTime.Location = new System.Drawing.Point(438, 472);
             this.lblTime.Name = "lblTime";
-            this.lblTime.Size = new System.Drawing.Size(0, 24);
+            this.lblTime.Size = new System.Drawing.Size(0, 16);
             this.lblTime.TabIndex = 69;
             // 
             // gamaotp_challenge_code_output
             // 
             this.gamaotp_challenge_code_output.AutoSize = true;
-            this.gamaotp_challenge_code_output.Font = new System.Drawing.Font("微軟正黑體", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.gamaotp_challenge_code_output.ForeColor = System.Drawing.Color.Red;
-            this.gamaotp_challenge_code_output.Location = new System.Drawing.Point(106, 196);
+            this.gamaotp_challenge_code_output.Font = new System.Drawing.Font("微軟正黑體", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
+            this.gamaotp_challenge_code_output.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(251)))), ((int)(((byte)(191)))), ((int)(((byte)(36)))));
+            this.gamaotp_challenge_code_output.Location = new System.Drawing.Point(24, 465);
             this.gamaotp_challenge_code_output.Name = "gamaotp_challenge_code_output";
-            this.gamaotp_challenge_code_output.Size = new System.Drawing.Size(0, 21);
+            this.gamaotp_challenge_code_output.Size = new System.Drawing.Size(0, 18);
             this.gamaotp_challenge_code_output.TabIndex = 60;
             // 
             // groupBox1
             // 
             this.groupBox1.Controls.Add(this.radHK);
             this.groupBox1.Controls.Add(this.radTW);
-            this.groupBox1.Location = new System.Drawing.Point(35, 12);
+            this.groupBox1.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(156)))), ((int)(((byte)(163)))), ((int)(((byte)(175)))));
+            this.groupBox1.Location = new System.Drawing.Point(24, 42);
             this.groupBox1.Name = "groupBox1";
-            this.groupBox1.Size = new System.Drawing.Size(103, 34);
+            this.groupBox1.Size = new System.Drawing.Size(300, 54);
             this.groupBox1.TabIndex = 70;
             this.groupBox1.TabStop = false;
+            this.groupBox1.Text = "遊戲區域";
             // 
             // radHK
             // 
             this.radHK.AutoSize = true;
-            this.radHK.Location = new System.Drawing.Point(54, 12);
+            this.radHK.ForeColor = System.Drawing.Color.White;
+            this.radHK.Location = new System.Drawing.Point(144, 23);
             this.radHK.Name = "radHK";
-            this.radHK.Size = new System.Drawing.Size(39, 16);
+            this.radHK.Size = new System.Drawing.Size(41, 20);
             this.radHK.TabIndex = 1;
             this.radHK.Text = "HK";
-            this.radHK.UseVisualStyleBackColor = true;
+            this.radHK.UseVisualStyleBackColor = false;
             this.radHK.CheckedChanged += new System.EventHandler(this.radHK_CheckedChanged);
             // 
             // radTW
             // 
             this.radTW.AutoSize = true;
             this.radTW.Checked = true;
-            this.radTW.Location = new System.Drawing.Point(6, 12);
+            this.radTW.ForeColor = System.Drawing.Color.White;
+            this.radTW.Location = new System.Drawing.Point(70, 23);
             this.radTW.Name = "radTW";
-            this.radTW.Size = new System.Drawing.Size(41, 16);
+            this.radTW.Size = new System.Drawing.Size(44, 20);
             this.radTW.TabIndex = 0;
             this.radTW.TabStop = true;
             this.radTW.Text = "TW";
-            this.radTW.UseVisualStyleBackColor = true;
+            this.radTW.UseVisualStyleBackColor = false;
             this.radTW.CheckedChanged += new System.EventHandler(this.radTW_CheckedChanged);
+            // 
+            // loginSectionLabel
+            // 
+            this.loginSectionLabel.AutoSize = true;
+            this.loginSectionLabel.Font = new System.Drawing.Font("微軟正黑體", 14F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
+            this.loginSectionLabel.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(250)))), ((int)(((byte)(252)))));
+            this.loginSectionLabel.Location = new System.Drawing.Point(24, 14);
+            this.loginSectionLabel.Name = "loginSectionLabel";
+            this.loginSectionLabel.Size = new System.Drawing.Size(86, 24);
+            this.loginSectionLabel.TabIndex = 72;
+            this.loginSectionLabel.Text = "帳號登入";
+            // 
+            // accountsSectionLabel
+            // 
+            this.accountsSectionLabel.AutoSize = true;
+            this.accountsSectionLabel.Font = new System.Drawing.Font("微軟正黑體", 14F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
+            this.accountsSectionLabel.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(250)))), ((int)(((byte)(252)))));
+            this.accountsSectionLabel.Location = new System.Drawing.Point(370, 60);
+            this.accountsSectionLabel.Name = "accountsSectionLabel";
+            this.accountsSectionLabel.Size = new System.Drawing.Size(105, 24);
+            this.accountsSectionLabel.TabIndex = 73;
+            this.accountsSectionLabel.Text = "已儲存帳號";
             // 
             // Form1
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(484, 366);
+            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(20)))), ((int)(((byte)(25)))), ((int)(((byte)(34)))));
+            this.ClientSize = new System.Drawing.Size(680, 546);
+            this.Controls.Add(this.accountsSectionLabel);
+            this.Controls.Add(this.loginSectionLabel);
             this.Controls.Add(this.groupBox1);
             this.Controls.Add(this.lblTime);
             this.Controls.Add(this.lblTimeTitle);
@@ -295,7 +366,11 @@ namespace GomiBean
             this.Controls.Add(this.accountInput);
             this.Controls.Add(this.btnQrLogin);
             this.Controls.Add(this.loginButton);
+            this.Font = new System.Drawing.Font("微軟正黑體", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
+            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
+            this.MaximizeBox = false;
             this.Name = "Form1";
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "GomiBean";
             this.groupBox1.ResumeLayout(false);
             this.groupBox1.PerformLayout();
@@ -325,5 +400,7 @@ namespace GomiBean
         private System.Windows.Forms.GroupBox groupBox1;
         private System.Windows.Forms.RadioButton radHK;
         private System.Windows.Forms.RadioButton radTW;
+        private System.Windows.Forms.Label loginSectionLabel;
+        private System.Windows.Forms.Label accountsSectionLabel;
     }
 }
