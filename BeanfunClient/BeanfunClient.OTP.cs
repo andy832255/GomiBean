@@ -8,11 +8,76 @@ using System.Collections.Specialized;
 using System.Security.Cryptography;
 using System.Diagnostics;
 using System.Threading;
+using Newtonsoft.Json;
 
 namespace BeanfunLogin
 {
     public partial class BeanfunClient : WebClient
     {
+        // Values expected by the current Game Manager web-start protocol.
+        private const string GameManagerVersion = "1.5.0.2";
+        private const string GameManagerHash = "dfd568a69d87abcd8f4a93d1a4481ebb57712d1d28ab0b6fc018fcf140101e06";
+        private const string GameManagerArchitecture = "x64";
+        private const string MabinogiServiceCode = "600309";
+        private const string MabinogiServiceRegion = "A2";
+
+        private static readonly string[] LaunchDataTables =
+        {
+            "bac987d65e432f10",
+            "3bc4d5e6f2a79108",
+            "cdbeaf9012456378",
+            "4e6fb81a3c5d7092"
+        };
+
+        private string DecodeLaunchTicket(string launchData)
+        {
+            if (String.IsNullOrEmpty(launchData))
+                return null;
+
+            int selector = Convert.ToInt32(launchData[0].ToString(), 16);
+            string table = LaunchDataTables[selector % LaunchDataTables.Length];
+            StringBuilder normalized = new StringBuilder(launchData.Length - 1);
+            for (int i = 1; i < launchData.Length; i++)
+            {
+                int index = table.IndexOf(launchData[i]);
+                if (index < 0)
+                    return null;
+                normalized.Append(index.ToString("x"));
+            }
+
+            int keyOffset = selector + 1;
+            if (normalized.Length < keyOffset + 8)
+                return null;
+
+            string key = normalized.ToString(keyOffset, 8);
+            string cipherHex = normalized.ToString(0, keyOffset) + normalized.ToString(keyOffset + 8, normalized.Length - keyOffset - 8);
+            string plaintext = DecryptDES(cipherHex, key);
+            if (plaintext == null)
+                return null;
+
+            Match ticket = Regex.Match(plaintext, "(?:^|&)LaunchTicket=([^&;]+)");
+            return ticket.Success && Regex.IsMatch(ticket.Groups[1].Value, "^[0-9a-fA-F]{64}$")
+                ? ticket.Groups[1].Value
+                : null;
+        }
+
+        private bool TryGetLaunchHandoff(string response, out string sn, out string launchData)
+        {
+            sn = null;
+            launchData = null;
+            Match block = Regex.Match(response, @"var\s+m_objData\s*=\s*\{(.*?)\}", RegexOptions.Singleline);
+            if (!block.Success)
+                return false;
+
+            Match snMatch = Regex.Match(block.Groups[1].Value, "\\\"sn\\\"\\s*:\\s*\\\"([^\\\"]*)\\\"");
+            Match dataMatch = Regex.Match(block.Groups[1].Value, "\\\"data\\\"\\s*:\\s*\\\"([^\\\"]*)\\\"");
+            if (!snMatch.Success || !dataMatch.Success || String.IsNullOrEmpty(snMatch.Groups[1].Value) || String.IsNullOrEmpty(dataMatch.Groups[1].Value))
+                return false;
+
+            sn = snMatch.Groups[1].Value;
+            launchData = dataMatch.Groups[1].Value;
+            return true;
+        }
 
         // Decrypt OTP.
         private string DecryptDES(string hexString, string key)
@@ -62,6 +127,13 @@ namespace BeanfunLogin
                 if (response == "")
                 { this.errmsg = "OTPNoResponse"; return null; }
 
+                string launchSn = null;
+                string launchData = null;
+                // Mabinogi's handoff contains legacy parameters rather than a LaunchTicket.
+                // It must remain on get_webstart_otp.ashx despite having m_objData.
+                bool isMabinogi = service_code == MabinogiServiceCode && service_region == MabinogiServiceRegion;
+                bool useOtpV2 = !isMabinogi && TryGetLaunchHandoff(response, out launchSn, out launchData);
+
                 Regex regex = new Regex("GetResultByLongPolling&key=(.*)\"");
                 if (!regex.IsMatch(response))
                 { this.errmsg = "OTPNoLongPollingKey"; return null; }
@@ -80,6 +152,15 @@ namespace BeanfunLogin
                 if (!regex.IsMatch(response))
                 { this.errmsg = "OTPNoSecretCode"; return null; }
                 string secretCode = regex.Match(response).Groups[1].Value;
+                string otpSecretCode = secretCode;
+                if (isMabinogi)
+                {
+                    // Step 5 is served by the portal, so it validates its own cookie rather
+                    // than the m_strSecretCode returned by the newlogin host.
+                    otpSecretCode = GetCookie("bfSecretCode");
+                    if (String.IsNullOrEmpty(otpSecretCode))
+                    { this.errmsg = "OTPNoSecretCode"; return null; }
+                }
 
                 NameValueCollection payload = new NameValueCollection();
                 //payload.Add("service_code", service_code);
@@ -104,11 +185,35 @@ namespace BeanfunLogin
                 //Thread.Sleep(5000);
                 //Debug.WriteLine(Environment.TickCount);
                 //response = this.DownloadString($"http://{host}/beanfun_block/generic_handlers/get_webstart_otp.ashx?SN=" + longPollingKey + "&WebToken=" + this.webtoken + "&SecretCode=" + secretCode + "&ppppp=1F552AEAFF976018F942B13690C990F60ED01510DDF89165F1658CCE7BC21DBA&ServiceCode=" + service_code + "&ServiceRegion=" + service_region + "&ServiceAccount=" + acc.sacc + "&CreateTime=" + acc.screatetime.Replace(" ", "%20") + "&d=" + Environment.TickCount);
+                if (useOtpV2)
+                {
+                    string launchTicket = DecodeLaunchTicket(launchData);
+                    if (launchTicket == null)
+                    { this.errmsg = "OTPNoLaunchTicket"; return null; }
 
-                response = this.DownloadString($"https://{host}/beanfun_block/generic_handlers/get_webstart_otp.ashx?SN={longPollingKey}&WebToken={this.webtoken}&SecretCode={secretCode}&ppppp=1F552AEAFF976018F942B13690C990F60ED01510DDF89165F1658CCE7BC21DBA&ServiceCode={service_code}&ServiceRegion={service_region}&ServiceAccount={acc.sacc}&CreateTime={acc.screatetime.Replace(" ", "%20")}&d={Environment.TickCount}");
+                    string payloadJson = JsonConvert.SerializeObject(new
+                    {
+                        SN = launchSn,
+                        LaunchTicket = launchTicket,
+                        CV = GameManagerVersion,
+                        Hash = GameManagerHash,
+                        arch = GameManagerArchitecture
+                    });
+                    this.Headers[HttpRequestHeader.ContentType] = "application/json";
+                    response = base.UploadString($"https://{host}/beanfun_block/generic_handlers/get_webstart_otp_v2.ashx", "POST", payloadJson);
+
+                    var v2Response = JsonConvert.DeserializeAnonymousType(response, new { result = 0, data = "", message = "" });
+                    if (v2Response == null || v2Response.result != 1 || String.IsNullOrEmpty(v2Response.data))
+                    { this.errmsg = v2Response?.message ?? "OTPNoResponse"; return null; }
+                    response = v2Response.data;
+                }
+                else
+                {
+                    response = this.DownloadString($"https://{host}/beanfun_block/generic_handlers/get_webstart_otp.ashx?SN={longPollingKey}&WebToken={this.webtoken}&SecretCode={otpSecretCode}&ppppp=1F552AEAFF976018F942B13690C990F60ED01510DDF89165F1658CCE7BC21DBA&ServiceCode={service_code}&ServiceRegion={service_region}&ServiceAccount={acc.sacc}&CreateTime={acc.screatetime.Replace(" ", "%20")}&d={Environment.TickCount}");
+                    response = response.Substring(2);
+                }
                 SleepRandom();
 
-                response = response.Substring(2);
                 string key = response.Substring(0, 8);
                 string plain = response.Substring(8);
                 string otp = DecryptDES(plain, key);
