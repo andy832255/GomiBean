@@ -51,6 +51,10 @@ namespace GomiBean
             this.radTW = new System.Windows.Forms.RadioButton();
             this.loginSectionLabel = new System.Windows.Forms.Label();
             this.accountsSectionLabel = new System.Windows.Forms.Label();
+            this.copyTokenButton = new System.Windows.Forms.Button();
+            this.tokenLabel = new System.Windows.Forms.Label();
+            this.tokenInput = new System.Windows.Forms.TextBox();
+            this.tokenLoginButton = new System.Windows.Forms.Button();
             this.groupBox1.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -223,11 +227,60 @@ namespace GomiBean
             this.btnGamestart.UseVisualStyleBackColor = false;
             this.btnGamestart.Click += new System.EventHandler(this.btnGamestart_Click);
             // 
+            // copyTokenButton
+            // 
+            this.copyTokenButton.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(54)))), ((int)(((byte)(65)))), ((int)(((byte)(82)))));
+            this.copyTokenButton.FlatAppearance.BorderSize = 0;
+            this.copyTokenButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.copyTokenButton.ForeColor = System.Drawing.Color.White;
+            this.copyTokenButton.Location = new System.Drawing.Point(125, 419);
+            this.copyTokenButton.Name = "copyTokenButton";
+            this.copyTokenButton.Size = new System.Drawing.Size(199, 29);
+            this.copyTokenButton.TabIndex = 74;
+            this.copyTokenButton.Text = "複製目前登入 Token";
+            this.copyTokenButton.UseVisualStyleBackColor = false;
+            this.copyTokenButton.Click += new System.EventHandler(this.copyTokenButton_Click);
+            // 
+            // tokenLabel
+            // 
+            this.tokenLabel.AutoSize = true;
+            this.tokenLabel.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(156)))), ((int)(((byte)(163)))), ((int)(((byte)(175)))));
+            this.tokenLabel.Location = new System.Drawing.Point(24, 465);
+            this.tokenLabel.Name = "tokenLabel";
+            this.tokenLabel.Size = new System.Drawing.Size(111, 16);
+            this.tokenLabel.TabIndex = 75;
+            this.tokenLabel.Text = "從其他裝置貼上 Token";
+            // 
+            // tokenInput
+            // 
+            this.tokenInput.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(35)))), ((int)(((byte)(43)))), ((int)(((byte)(55)))));
+            this.tokenInput.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.tokenInput.ForeColor = System.Drawing.Color.White;
+            this.tokenInput.Location = new System.Drawing.Point(24, 486);
+            this.tokenInput.Name = "tokenInput";
+            this.tokenInput.PasswordChar = '*';
+            this.tokenInput.Size = new System.Drawing.Size(300, 23);
+            this.tokenInput.TabIndex = 76;
+            // 
+            // tokenLoginButton
+            // 
+            this.tokenLoginButton.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(122)))), ((int)(((byte)(140)))));
+            this.tokenLoginButton.FlatAppearance.BorderSize = 0;
+            this.tokenLoginButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.tokenLoginButton.ForeColor = System.Drawing.Color.White;
+            this.tokenLoginButton.Location = new System.Drawing.Point(24, 518);
+            this.tokenLoginButton.Name = "tokenLoginButton";
+            this.tokenLoginButton.Size = new System.Drawing.Size(300, 32);
+            this.tokenLoginButton.TabIndex = 77;
+            this.tokenLoginButton.Text = "使用 Token 登入";
+            this.tokenLoginButton.UseVisualStyleBackColor = false;
+            this.tokenLoginButton.Click += new System.EventHandler(this.tokenLoginButton_Click);
+            // 
             // lblMessage
             // 
             this.lblMessage.Font = new System.Drawing.Font("微軟正黑體", 10F);
             this.lblMessage.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(196)))), ((int)(((byte)(220)))), ((int)(((byte)(255)))));
-            this.lblMessage.Location = new System.Drawing.Point(24, 478);
+            this.lblMessage.Location = new System.Drawing.Point(24, 563);
             this.lblMessage.Name = "lblMessage";
             this.lblMessage.Size = new System.Drawing.Size(632, 48);
             this.lblMessage.TabIndex = 66;
@@ -275,7 +328,7 @@ namespace GomiBean
             this.gamaotp_challenge_code_output.AutoSize = true;
             this.gamaotp_challenge_code_output.Font = new System.Drawing.Font("微軟正黑體", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
             this.gamaotp_challenge_code_output.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(251)))), ((int)(((byte)(191)))), ((int)(((byte)(36)))));
-            this.gamaotp_challenge_code_output.Location = new System.Drawing.Point(24, 465);
+            this.gamaotp_challenge_code_output.Location = new System.Drawing.Point(24, 548);
             this.gamaotp_challenge_code_output.Name = "gamaotp_challenge_code_output";
             this.gamaotp_challenge_code_output.Size = new System.Drawing.Size(0, 18);
             this.gamaotp_challenge_code_output.TabIndex = 60;
@@ -345,7 +398,11 @@ namespace GomiBean
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(20)))), ((int)(((byte)(25)))), ((int)(((byte)(34)))));
-            this.ClientSize = new System.Drawing.Size(680, 546);
+            this.ClientSize = new System.Drawing.Size(680, 630);
+            this.Controls.Add(this.tokenLoginButton);
+            this.Controls.Add(this.tokenInput);
+            this.Controls.Add(this.tokenLabel);
+            this.Controls.Add(this.copyTokenButton);
             this.Controls.Add(this.accountsSectionLabel);
             this.Controls.Add(this.loginSectionLabel);
             this.Controls.Add(this.groupBox1);
@@ -402,5 +459,9 @@ namespace GomiBean
         private System.Windows.Forms.RadioButton radTW;
         private System.Windows.Forms.Label loginSectionLabel;
         private System.Windows.Forms.Label accountsSectionLabel;
+        private System.Windows.Forms.Button copyTokenButton;
+        private System.Windows.Forms.Label tokenLabel;
+        private System.Windows.Forms.TextBox tokenInput;
+        private System.Windows.Forms.Button tokenLoginButton;
     }
 }

@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.Collections.Specialized;
 using System.IO;
 using System.Text.RegularExpressions;
+using Newtonsoft.Json;
 
 
 namespace BeanfunLogin
@@ -40,6 +41,22 @@ namespace BeanfunLogin
             { this.sacc = null; this.sotp = null; this.sname = null; this.screatetime = null; }
             public AccountList(string sacc, string sotp, string sname, string screatetime = null)
             { this.sacc = sacc; this.sotp = sotp; this.sname = sname; this.screatetime = screatetime; }
+        }
+
+        private sealed class ExportedCookie
+        {
+            public string Name { get; set; }
+            public string Value { get; set; }
+            public string Domain { get; set; }
+            public string Path { get; set; }
+            public bool HttpOnly { get; set; }
+            public bool Secure { get; set; }
+        }
+
+        private sealed class ExportedSession
+        {
+            public string Region { get; set; }
+            public List<ExportedCookie> Cookies { get; set; }
         }
 
         public BeanfunClient()
@@ -124,6 +141,141 @@ namespace BeanfunLogin
         public void ImportCookie(Cookie cookie)
         {
             this.CookieContainer.Add(cookie);
+        }
+
+        /// <summary>
+        /// Gets the current Beanfun web session token.  The value is equivalent to
+        /// a logged-in session, so callers must not persist or log it.
+        /// </summary>
+        public string ExportWebToken()
+        {
+            if (String.IsNullOrEmpty(this.webtoken))
+                return null;
+
+            // OTP uses more than bfWebToken (for example bfSecretCode).  Export all
+            // Beanfun session cookies so the receiving device has the same session.
+            Uri[] sessionUris = radval == "TW"
+                ? new[]
+                {
+                    new Uri("https://tw.beanfun.com/"),
+                    new Uri("https://tw.newlogin.beanfun.com/"),
+                    new Uri("https://login.beanfun.com/")
+                }
+                : new[]
+                {
+                    new Uri("https://bfweb.hk.beanfun.com/"),
+                    new Uri("https://login.hk.beanfun.com/")
+                };
+            Dictionary<string, ExportedCookie> cookies = new Dictionary<string, ExportedCookie>();
+            foreach (Uri uri in sessionUris)
+            {
+                foreach (Cookie cookie in this.CookieContainer.GetCookies(uri))
+                {
+                    if (!cookie.Domain.TrimStart('.').EndsWith("beanfun.com", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    string key = cookie.Name + "|" + cookie.Domain + "|" + cookie.Path;
+                    cookies[key] = new ExportedCookie
+                    {
+                        Name = cookie.Name,
+                        Value = cookie.Value,
+                        Domain = cookie.Domain,
+                        Path = cookie.Path,
+                        HttpOnly = cookie.HttpOnly,
+                        Secure = cookie.Secure
+                    };
+                }
+            }
+
+            ExportedSession session = new ExportedSession
+            {
+                Region = radval,
+                Cookies = cookies.Values.ToList()
+            };
+            return "GOMIBEAN1:" + Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(session)));
+        }
+
+        /// <summary>
+        /// Restores a Beanfun web session from an exported bfWebToken.  The caller
+        /// should verify it by calling GetAccounts immediately afterwards.
+        /// </summary>
+        public bool ImportWebToken(string token)
+        {
+            if (String.IsNullOrWhiteSpace(token))
+            {
+                this.errmsg = "LoginNoWebtoken";
+                return false;
+            }
+
+            string value = token.Trim();
+            if (value.IndexOfAny(new[] { '\r', '\n' }) >= 0)
+            {
+                this.errmsg = "LoginInvalidWebtoken";
+                return false;
+            }
+
+            try
+            {
+                if (value.StartsWith("GOMIBEAN1:", StringComparison.Ordinal))
+                {
+                    string encodedSession = value.Substring("GOMIBEAN1:".Length);
+                    ExportedSession session = JsonConvert.DeserializeObject<ExportedSession>(
+                        Encoding.UTF8.GetString(Convert.FromBase64String(encodedSession)));
+                    if (session == null || session.Region != radval || session.Cookies == null)
+                    {
+                        this.errmsg = "LoginInvalidWebtoken";
+                        return false;
+                    }
+
+                    foreach (ExportedCookie cookie in session.Cookies)
+                    {
+                        if (String.IsNullOrEmpty(cookie.Name) || String.IsNullOrEmpty(cookie.Value) ||
+                            String.IsNullOrEmpty(cookie.Domain) ||
+                            !cookie.Domain.TrimStart('.').EndsWith("beanfun.com", StringComparison.OrdinalIgnoreCase))
+                        {
+                            this.errmsg = "LoginInvalidWebtoken";
+                            return false;
+                        }
+
+                        this.CookieContainer.Add(new Cookie(cookie.Name, cookie.Value,
+                            String.IsNullOrEmpty(cookie.Path) ? "/" : cookie.Path, cookie.Domain)
+                        {
+                            HttpOnly = cookie.HttpOnly,
+                            Secure = cookie.Secure
+                        });
+                    }
+                    this.webtoken = this.GetCookie("bfWebToken");
+                }
+                else
+                {
+                    // Kept for tokens copied by older versions.  These tokens can
+                    // load an account list but may not include OTP session cookies.
+                    string host = radval == "TW" ? "tw.beanfun.com" : "bfweb.hk.beanfun.com";
+                    this.CookieContainer.Add(new Cookie("bfWebToken", value, "/", host)
+                    {
+                        HttpOnly = true,
+                        Secure = true
+                    });
+                    this.webtoken = value;
+                }
+
+                if (String.IsNullOrEmpty(this.webtoken))
+                {
+                    this.errmsg = "LoginNoWebtoken";
+                    return false;
+                }
+                this.accountList.Clear();
+                this.InteractiveLoginRequired = false;
+                this.InteractiveLoginFinalizationRequired = false;
+                this.errmsg = null;
+                return true;
+            }
+            catch (CookieException)
+            {
+                this.webtoken = null;
+                this.errmsg = "LoginInvalidWebtoken";
+                return false;
+            }
         }
 
         public bool CompleteInteractiveLogin()

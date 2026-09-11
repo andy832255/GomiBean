@@ -9,6 +9,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -78,6 +79,72 @@ namespace GomiBean
                 GetSleepLbl();
             }
             catch (Exception ex) { MessageBox.Show(ex.ToString()); }
+        }
+
+        private void copyTokenButton_Click(object sender, EventArgs e)
+        {
+            string token = this.bfClient == null ? null : this.bfClient.ExportWebToken();
+            if (String.IsNullOrEmpty(token))
+            {
+                this.lblMessage.Text = "請先完成登入，才能複製 Token。";
+                return;
+            }
+
+            try
+            {
+                Clipboard.SetText(token);
+                this.lblMessage.Text = "登入 Token 已複製；請妥善保管，並盡快在另一台裝置貼上使用。";
+            }
+            catch (ExternalException)
+            {
+                this.lblMessage.Text = "無法存取剪貼簿，請稍後再試。";
+            }
+        }
+
+        private void tokenLoginButton_Click(object sender, EventArgs e)
+        {
+            string token = this.tokenInput.Text.Trim();
+            if (String.IsNullOrEmpty(token))
+            {
+                this.lblMessage.Text = "請貼上登入 Token。";
+                return;
+            }
+
+            this.UseWaitCursor = true;
+            this.tokenLoginButton.Text = "驗證中...";
+            try
+            {
+                StopKeepAlive();
+                this.bfClient = new BeanfunClient();
+                if (!this.bfClient.ImportWebToken(token))
+                {
+                    this.lblMessage.Text = "Token 格式無效。";
+                    return;
+                }
+
+                // A token is only considered logged in after Beanfun accepts it and
+                // returns the game account list.
+                this.bfClient.GetAccounts(this.service_code, this.service_region);
+                if (this.bfClient.errmsg != null)
+                {
+                    this.lblMessage.Text = "Token 登入失敗：\n" + this.bfClient.errmsg;
+                    return;
+                }
+
+                this.tokenInput.Clear();
+                this.lblMessage.Text = "Token 登入成功";
+                StartKeepAlive();
+            }
+            catch (Exception ex)
+            {
+                Debug.Write("Token 登入失敗：" + ex.Message + "\n" + ex.StackTrace);
+                this.lblMessage.Text = "Token 登入失敗：\n" + ex.Message;
+            }
+            finally
+            {
+                this.tokenLoginButton.Text = "使用 Token 登入";
+                this.UseWaitCursor = false;
+            }
         }
 
         private void btnGamestart_Click(object sender, EventArgs e)
@@ -353,8 +420,9 @@ namespace GomiBean
             Debug.WriteLine("call GetOTP done");
             if (this.otp == null)
             {
-                //e.Result = -1;
-                Debug.Write("otp == null");
+                Debug.Write("otp == null: " + this.bfClient.errmsg);
+                lblMessage.Text = "無法取得遊戲 OTP：\n" +
+                    (this.bfClient.errmsg ?? "登入工作階段可能已失效，請重新登入。 ");
                 return;
             }
 
