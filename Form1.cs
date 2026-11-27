@@ -41,12 +41,58 @@ namespace GomiBean
         private const int KeepAliveIntervalMilliseconds = 3 * 60 * 1000;
         private readonly System.Windows.Forms.Timer keepAliveTimer;
         private bool keepAliveInProgress;
+        private RadioButton qrFullPageMode;
+        private RadioButton qrOnlyMode;
 
 
 
         public Form1()
         {
             InitializeComponent();
+            Panel qrDisplayPanel = new Panel
+            {
+                BackColor = Color.FromArgb(27, 34, 45),
+                Location = new Point(370, 492),
+                Size = new Size(286, 62),
+                Padding = new Padding(10, 5, 10, 5)
+            };
+            Label qrDisplayLabel = new Label
+            {
+                AutoSize = true,
+                ForeColor = Color.FromArgb(163, 176, 194),
+                Location = new Point(10, 4),
+                Text = "QR 登入畫面"
+            };
+            this.qrFullPageMode = new RadioButton
+            {
+                AutoSize = true,
+                ForeColor = Color.White,
+                Location = new Point(10, 31),
+                Text = "顯示整頁",
+                Checked = Properties.Settings.Default.qrDisplayMode != 1
+            };
+            this.qrOnlyMode = new RadioButton
+            {
+                AutoSize = true,
+                ForeColor = Color.White,
+                Location = new Point(132, 31),
+                Text = "只顯示QR",
+                Checked = Properties.Settings.Default.qrDisplayMode == 1
+            };
+            this.qrOnlyMode.CheckedChanged += (sender, args) =>
+            {
+                if (this.qrOnlyMode.Checked)
+                    SaveQrDisplayMode(1);
+            };
+            this.qrFullPageMode.CheckedChanged += (sender, args) =>
+            {
+                if (this.qrFullPageMode.Checked)
+                    SaveQrDisplayMode(0);
+            };
+            qrDisplayPanel.Controls.Add(qrDisplayLabel);
+            qrDisplayPanel.Controls.Add(this.qrFullPageMode);
+            qrDisplayPanel.Controls.Add(this.qrOnlyMode);
+            this.Controls.Add(qrDisplayPanel);
             this.keepAliveTimer = new System.Windows.Forms.Timer
             {
                 Interval = KeepAliveIntervalMilliseconds
@@ -62,6 +108,12 @@ namespace GomiBean
         {
             try
             {
+                if (IsLoggedIn())
+                {
+                    ConfirmLogout();
+                    return;
+                }
+
                 if (string.IsNullOrEmpty(passwdInput.Text)) { lblMessage.Text = "請輸入密碼"; return; }
                 Sleep.SleepTime = 0;
                 Login();
@@ -74,6 +126,11 @@ namespace GomiBean
         {
             try
             {
+                if (IsLoggedIn())
+                {
+                    ConfirmLogout();
+                    return;
+                }
                 Sleep.SleepTime = 0;
                 LoginWithQrCode();
                 GetSleepLbl();
@@ -132,6 +189,7 @@ namespace GomiBean
                 }
 
                 this.tokenInput.Clear();
+                SetAccountNameFromSession();
                 this.lblMessage.Text = "Token 登入成功";
                 StartKeepAlive();
             }
@@ -167,6 +225,11 @@ namespace GomiBean
         {
             try
             {
+                if (IsLoggedIn())
+                {
+                    ConfirmLogout();
+                    return;
+                }
                 //讀取
                 if (accounts.SelectedIndex != -1)
                 {
@@ -216,7 +279,8 @@ namespace GomiBean
 
                 this.UseWaitCursor = false;
                 using (WebLoginForm webLoginForm =
-                    new WebLoginForm(this.bfClient, WebLoginFormMode.QrCode))
+                    new WebLoginForm(this.bfClient, WebLoginFormMode.QrCode,
+                        Properties.Settings.Default.qrDisplayMode == 1))
                 {
                     if (webLoginForm.ShowDialog(this) != DialogResult.OK)
                     {
@@ -238,6 +302,7 @@ namespace GomiBean
                     return false;
                 }
 
+                SetAccountNameFromSession();
                 this.lblMessage.Text = "QR Code\n登入成功";
                 StartKeepAlive();
                 return true;
@@ -323,6 +388,7 @@ namespace GomiBean
                         this.lblMessage.Text = "登入後無法取得遊戲帳號：\n" + this.bfClient.errmsg;
                         return false;
                     }
+                    SetAccountNameFromSession();
                     lblMessage.Text = accountInput.Text + "\n登入成功";
                     StartKeepAlive();
                     return true;
@@ -360,6 +426,47 @@ namespace GomiBean
             Debug.WriteLine("Beanfun keep-alive stopped.");
         }
 
+        private bool IsLoggedIn()
+        {
+            return this.bfClient != null && this.bfClient.accountList != null &&
+                this.bfClient.accountList.Count > 0;
+        }
+
+        private void SaveQrDisplayMode(int mode)
+        {
+            Properties.Settings.Default.qrDisplayMode = mode;
+            Properties.Settings.Default.Save();
+        }
+
+        private bool ConfirmLogout()
+        {
+            if (!IsLoggedIn())
+                return false;
+
+            if (MessageBox.Show(this, "目前已登入 Beanfun，確定要登出嗎？", "確認登出",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return false;
+
+            StopKeepAlive();
+            this.bfClient.Logout();
+            this.bfClient.InvalidateSession();
+            this.bfClient = null;
+            this.loginButton.Text = "登入";
+            this.lblMessage.Text = "已登出。";
+            return true;
+        }
+
+        private void SetAccountNameFromSession()
+        {
+            if (this.bfClient == null || this.bfClient.accountList == null ||
+                this.bfClient.accountList.Count == 0)
+                return;
+
+            string accountName = this.bfClient.accountList[0].sname;
+            if (!String.IsNullOrWhiteSpace(accountName))
+                this.accountInput.Text = accountName;
+        }
+
         private async void KeepAliveTimer_Tick(object sender, EventArgs e)
         {
             if (this.keepAliveInProgress || this.bfClient == null)
@@ -395,6 +502,17 @@ namespace GomiBean
             StopKeepAlive();
             this.keepAliveTimer.Dispose();
             base.OnFormClosed(e);
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (e.CloseReason == CloseReason.UserClosing &&
+                MessageBox.Show(this, "確定要關閉 GomiBean 嗎？", "確認關閉",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                e.Cancel = true;
+            }
+            base.OnFormClosing(e);
         }
 
         #region GameStart

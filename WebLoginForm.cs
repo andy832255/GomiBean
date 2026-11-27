@@ -5,6 +5,7 @@ using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Threading.Tasks;
@@ -34,16 +35,21 @@ namespace GomiBean
         private readonly Label statusLabel;
         private readonly Button cancelButton;
         private readonly Timer captchaPollTimer;
+        private readonly bool showQrOnly;
+        private readonly PictureBox qrPictureBox;
         private bool checkingCaptcha;
         private bool completingCaptcha;
+        private bool capturingQrCode;
+        private bool qrCodeCaptured;
 
         public string CaptchaToken { get; private set; }
         public string RequestVerificationToken { get; private set; }
 
-        public WebLoginForm(BeanfunClient client, WebLoginFormMode mode)
+        public WebLoginForm(BeanfunClient client, WebLoginFormMode mode, bool showQrOnly = false)
         {
             this.client = client ?? throw new ArgumentNullException(nameof(client));
             this.mode = mode;
+            this.showQrOnly = showQrOnly;
 
             this.Text = "Beanfun reCAPTCHA 驗證";
             this.StartPosition = FormStartPosition.CenterParent;
@@ -78,6 +84,12 @@ namespace GomiBean
                 Dock = DockStyle.Fill,
                 DefaultBackgroundColor = Color.White
             };
+            this.qrPictureBox = new PictureBox
+            {
+                BackColor = Color.White,
+                SizeMode = PictureBoxSizeMode.Zoom,
+                Visible = false
+            };
 
             if (this.mode == WebLoginFormMode.CompleteLogin)
             {
@@ -89,11 +101,11 @@ namespace GomiBean
             }
             else if (this.mode == WebLoginFormMode.QrCode)
             {
-                this.Text = "Beanfun QR code login";
-                this.statusLabel.Text =
-                    "Use the beanfun! app to scan the QR code. This window closes automatically after login.";
-                this.ClientSize = new Size(640, 650);
-                this.MinimumSize = new Size(520, 520);
+                this.Text = "GomiBean · QR Code 登入";
+                this.statusLabel.Text = "請使用 beanfun! App 掃描 QR Code，登入成功後視窗會自動關閉。";
+                this.ClientSize = new Size(760, 700);
+                this.MinimumSize = new Size(560, 480);
+                this.MaximizeBox = true;
             }
 
             this.captchaPollTimer = new Timer { Interval = 400 };
@@ -102,7 +114,81 @@ namespace GomiBean
             this.Controls.Add(this.webView);
             this.Controls.Add(this.cancelButton);
             this.Controls.Add(this.statusLabel);
+            this.Controls.Add(this.qrPictureBox);
+            if (this.mode == WebLoginFormMode.QrCode)
+                ConfigureQrModernUi();
             this.Shown += WebLoginForm_Shown;
+        }
+
+        private void ConfigureQrModernUi()
+        {
+            Color background = Color.FromArgb(18, 23, 32);
+            Color surface = Color.FromArgb(27, 34, 45);
+            Color muted = Color.FromArgb(163, 176, 194);
+            this.BackColor = background;
+            this.ForeColor = Color.White;
+
+            Panel header = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 86,
+                BackColor = background,
+                Padding = new Padding(22, 12, 22, 8)
+            };
+            Label title = new Label
+            {
+                Dock = DockStyle.Top,
+                Height = 31,
+                Text = "掃描 QR Code 登入",
+                Font = new Font("Microsoft JhengHei UI", 16F, FontStyle.Bold),
+                ForeColor = Color.White,
+                TextAlign = ContentAlignment.MiddleLeft
+            };
+            this.statusLabel.Dock = DockStyle.Fill;
+            this.statusLabel.Height = 0;
+            this.statusLabel.Padding = Padding.Empty;
+            this.statusLabel.Font = new Font("Microsoft JhengHei UI", 9F);
+            this.statusLabel.ForeColor = muted;
+            this.statusLabel.TextAlign = ContentAlignment.MiddleLeft;
+            header.Controls.Add(this.statusLabel);
+            header.Controls.Add(title);
+
+            Panel footer = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 62,
+                BackColor = surface,
+                Padding = new Padding(16, 10, 20, 10)
+            };
+            this.cancelButton.Dock = DockStyle.Right;
+            this.cancelButton.Width = 132;
+            this.cancelButton.Height = 38;
+            this.cancelButton.FlatStyle = FlatStyle.Flat;
+            this.cancelButton.FlatAppearance.BorderColor = Color.FromArgb(69, 82, 101);
+            this.cancelButton.FlatAppearance.BorderSize = 1;
+            this.cancelButton.BackColor = Color.FromArgb(39, 49, 64);
+            this.cancelButton.ForeColor = Color.White;
+            this.cancelButton.Font = new Font("Microsoft JhengHei UI", 9F, FontStyle.Bold);
+            this.cancelButton.Text = "取消登入";
+            footer.Controls.Add(this.cancelButton);
+
+            Panel webHost = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = surface,
+                Padding = new Padding(10)
+            };
+            this.webView.Dock = DockStyle.Fill;
+            this.webView.DefaultBackgroundColor = Color.White;
+            this.qrPictureBox.Dock = DockStyle.Fill;
+            this.qrPictureBox.BackColor = Color.White;
+            webHost.Controls.Add(this.webView);
+            webHost.Controls.Add(this.qrPictureBox);
+
+            this.Controls.Clear();
+            this.Controls.Add(webHost);
+            this.Controls.Add(footer);
+            this.Controls.Add(header);
         }
 
         private async void WebLoginForm_Shown(object sender, EventArgs e)
@@ -185,8 +271,11 @@ namespace GomiBean
                 }
                 else if (!e.IsSuccess)
                 {
-                    this.statusLabel.Text =
-                        "The Beanfun QR page reported a navigation error. You can cancel and try again.";
+                    this.statusLabel.Text = "Beanfun 登入頁載入失敗，請檢查網路後重試。";
+                }
+                else
+                {
+                    ExpandQrLoginPage();
                 }
                 this.captchaPollTimer.Start();
                 return;
@@ -202,6 +291,99 @@ namespace GomiBean
             this.captchaPollTimer.Start();
         }
 
+        private async void ExpandQrLoginPage()
+        {
+            if (this.mode != WebLoginFormMode.QrCode || !this.showQrOnly ||
+                this.webView.CoreWebView2 == null || this.qrCodeCaptured)
+                return;
+
+            try
+            {
+                await this.webView.CoreWebView2.ExecuteScriptAsync(
+                    "(function(){" +
+                    "var meta=document.querySelector('meta[name=viewport]');" +
+                    "if(!meta){meta=document.createElement('meta');meta.name='viewport';document.head.appendChild(meta);}" +
+                    "meta.content='width=device-width,initial-scale=1,maximum-scale=1';" +
+                    "document.documentElement.style.setProperty('overflow-x','hidden','important');" +
+                    "document.body.style.setProperty('min-height','100vh','important');" +
+                    "document.body.style.setProperty('overflow-x','hidden','important');" +
+                    "var nodes=document.querySelectorAll('body *');" +
+                    "for(var i=0;i<nodes.length;i++){" +
+                    "var el=nodes[i],r=el.getBoundingClientRect();" +
+                    "if(r.width>0&&r.height>0&&r.width<220&&r.height<220&&" +
+                    "(el.tagName==='IMG'||el.tagName==='CANVAS'||el.tagName==='SVG')){" +
+                    "el.style.setProperty('max-width','min(64vw,420px)','important');" +
+                    "el.style.setProperty('max-height','min(64vw,420px)','important');" +
+                    "}}" +
+                    "})() ");
+
+                if (this.showQrOnly && !this.capturingQrCode)
+                    await CaptureQrCodeFromPage();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Unable to expand Beanfun QR page: " + ex.Message);
+            }
+        }
+
+        private async Task CaptureQrCodeFromPage()
+        {
+            this.capturingQrCode = true;
+            try
+            {
+                string boundsJson = await this.webView.CoreWebView2.ExecuteScriptAsync(
+                    "(function(){var e=document.querySelector('#theQrCodeImg');" +
+                    "if(!e){e=document.querySelector('img[id*=qr i],img[src*=qr i],canvas[id*=qr i]');}" +
+                    "if(!e)return null;e.scrollIntoView({block:'center',inline:'center'});" +
+                    "var r=e.getBoundingClientRect();" +
+                    "if(r.width<80||r.height<80)return null;" +
+                    "return {x:r.left,y:r.top,w:r.width,h:r.height,d:window.devicePixelRatio||1};})()");
+                if (String.IsNullOrEmpty(boundsJson) || boundsJson == "null")
+                    return;
+
+                JObject bounds = JObject.Parse(boundsJson);
+                double scale = (double)bounds["d"];
+                Rectangle crop = new Rectangle(
+                    (int)((double)bounds["x"] * scale),
+                    (int)((double)bounds["y"] * scale),
+                    (int)((double)bounds["w"] * scale),
+                    (int)((double)bounds["h"] * scale));
+                using (MemoryStream screenshot = new MemoryStream())
+                {
+                    await this.webView.CoreWebView2.CapturePreviewAsync(
+                        CoreWebView2CapturePreviewImageFormat.Png, screenshot);
+                    screenshot.Position = 0;
+                    using (Bitmap source = new Bitmap(screenshot))
+                    {
+                        Rectangle clipped = Rectangle.Intersect(crop,
+                            new Rectangle(0, 0, source.Width, source.Height));
+                        if (clipped.Width < 80 || clipped.Height < 80)
+                            return;
+                        Bitmap qr = source.Clone(clipped, source.PixelFormat);
+                        Image previous = this.qrPictureBox.Image;
+                        this.qrPictureBox.Image = qr;
+                        if (previous != null)
+                            previous.Dispose();
+                    }
+                }
+
+                this.qrPictureBox.Bounds = this.webView.Bounds;
+                this.qrPictureBox.Visible = true;
+                this.qrPictureBox.BringToFront();
+                this.qrCodeCaptured = true;
+                this.statusLabel.Text = "請使用 beanfun! App 掃描 QR Code；登入成功後視窗會自動關閉。";
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Unable to capture Beanfun QR code: " + ex.Message);
+                this.statusLabel.Text = "無法擷取 QR Code，請改用整頁模式或重新載入。";
+            }
+            finally
+            {
+                this.capturingQrCode = false;
+            }
+        }
+
         private async void CaptchaPollTimer_Tick(object sender, EventArgs e)
         {
             if (this.checkingCaptcha || this.completingCaptcha || this.webView.CoreWebView2 == null)
@@ -213,6 +395,8 @@ namespace GomiBean
                 if (this.mode == WebLoginFormMode.CompleteLogin ||
                     this.mode == WebLoginFormMode.QrCode)
                 {
+                    if (this.mode == WebLoginFormMode.QrCode && this.showQrOnly && !this.qrCodeCaptured)
+                        await CaptureQrCodeFromPage();
                     await TryCompleteLogin();
                     return;
                 }
@@ -333,10 +517,27 @@ namespace GomiBean
             MessageBox.Show(this, message, "WebView2", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (this.mode == WebLoginFormMode.QrCode &&
+                e.CloseReason == CloseReason.UserClosing &&
+                MessageBox.Show(this, "確定要取消 QR Code 登入嗎？", "確認取消登入",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                e.Cancel = true;
+            }
+            base.OnFormClosing(e);
+        }
+
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             this.captchaPollTimer.Stop();
             this.captchaPollTimer.Dispose();
+            if (this.qrPictureBox.Image != null)
+            {
+                this.qrPictureBox.Image.Dispose();
+                this.qrPictureBox.Image = null;
+            }
             base.OnFormClosed(e);
         }
     }
