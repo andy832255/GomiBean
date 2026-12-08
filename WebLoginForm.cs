@@ -41,6 +41,7 @@ namespace GomiBean
         private bool completingCaptcha;
         private bool capturingQrCode;
         private bool qrCodeCaptured;
+        private bool loginSucceeded;
 
         public string CaptchaToken { get; private set; }
         public string RequestVerificationToken { get; private set; }
@@ -439,6 +440,7 @@ namespace GomiBean
                 await ExportBeanfunCookies();
 
                 this.DialogResult = DialogResult.OK;
+                this.loginSucceeded = true;
                 this.Close();
             }
             catch (Exception ex)
@@ -478,6 +480,7 @@ namespace GomiBean
             await ExportBeanfunCookies();
 
             this.DialogResult = DialogResult.OK;
+            this.loginSucceeded = true;
             this.Close();
         }
 
@@ -520,6 +523,7 @@ namespace GomiBean
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             if (this.mode == WebLoginFormMode.QrCode &&
+                !this.loginSucceeded &&
                 e.CloseReason == CloseReason.UserClosing &&
                 MessageBox.Show(this, "確定要取消 QR Code 登入嗎？", "確認取消登入",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
